@@ -75,6 +75,54 @@ app.get("/api/persistence/decks", (req, res) => {
   res.json({ decks });
 });
 
-app.all("/api/*", (req, res) => res.json({ ok: true, path: req.path }));
+app.post("/apiv1/inventory/sync", (req, res) => {
+  const uid = req.headers["x-uid"] || "default_player";
+  const db = loadDb();
+  const p = db.players[uid] || { inventory: {}, sparks: 999999 };
+  res.json({
+    Cards: p.inventory || {},
+    Heroes: {},
+    Currencies: {},
+    UnopenedBoosterPacks: [],
+    GemsEarned: 999999,
+    GemsPurchased: 0,
+    SilverAcquired: 0,
+    SilverSpent: 0,
+    Sparks: p.sparks ?? 999999,
+    InstallDate: 1700000000,
+    Events: {},
+    DailyBattleProgress: {},
+    EventPoints: 0,
+  });
+});
+
+app.post("/apiv1/user/sync", (req, res) => {
+  res.json({
+    TagCounters: (req.body && req.body.TagCounters) || {},
+    NamedDates: (req.body && req.body.NamedDates) || { HighestValueInUtcTimestampFormat: {} },
+  });
+});
+
+app.post("/apiv1/decks/sync", (req, res) => {
+  const uid = req.headers["x-uid"] || "default_player";
+  const db = loadDb();
+  db.players[uid] = db.players[uid] || { inventory: {}, decks: {}, sparks: 999999 };
+  const incoming = (req.body && Array.isArray(req.body.Decks)) ? req.body.Decks : [];
+  if (incoming.length > 0) {
+    db.players[uid].decksList = incoming;
+    saveDb(db);
+  }
+  res.json({ Decks: db.players[uid].decksList || incoming });
+});
+
+app.get("/apiv1/:uid/display-id", (_req, res) => res.json({ displayId: "PvZHMod" }));
+
+app.get("/apiv2/playerInfo", (_req, res) => {
+  res.json({
+    PurchaseHistorySummary: { ProductPurchaseCounts: {}, Products: {}, LifetimeCashSpend: 0, LastCashPurchase: 0 },
+  });
+});
+
+app.all("/api*", (req, res) => res.json({ ok: true, path: req.path }));
 
 app.listen(PORT, "0.0.0.0", () => console.log(`PvZ Heroes Mod local server listening on http://0.0.0.0:${PORT}`));
