@@ -1,0 +1,71 @@
+const fs = require("fs");
+const path = require("path");
+const express = fs.existsSync(path.join(__dirname, "node_modules/express"))
+  ? require("express")
+  : require("./functions/node_modules/express");
+
+const PORT = process.env.PORT || 8080;
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, "local_db.json");
+const loadDb = () => (fs.existsSync(DB_PATH) ? JSON.parse(fs.readFileSync(DB_PATH, "utf8")) : { players: {} });
+const saveDb = (db) => {
+  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+};
+
+const app = express();
+app.set("trust proxy", true);
+app.use(express.json({ limit: "2mb" }));
+app.use(express.static(path.join(__dirname, "public")));
+app.use((req, _res, next) => { console.log(`[${req.method}] ${req.originalUrl}`); next(); });
+
+app.all("/gats*", (req, res) => {
+  const proto = req.headers["x-forwarded-proto"] || req.protocol || "http";
+  const base = `${proto}://${req.get("host")}/api`;
+  res.json({
+    IdentityBaseUrl: `${base}/identity`,
+    PersistenceBaseUrl: `${base}/persistence`,
+    QuestsBaseUrl: `${base}/quests`,
+    CraftingBaseUrl: `${base}/crafting`,
+    MultiplayerBaseUrl: `${base}/multiplayer`,
+    RewardBaseUrl: `${base}/reward`,
+    Ea2RewardRelativeUrl: "/ea2",
+    SeasonUrl: `${base}/season`,
+    AccountBaseUrl: `${base}/account`,
+  });
+});
+
+app.post("/api/crafting/*", (req, res) => {
+  const { cardId, amount = 1 } = req.body || {};
+  const uid = req.headers["x-uid"] || "default_player";
+  if (cardId != null) {
+    const db = loadDb();
+    db.players[uid] = db.players[uid] || { inventory: {}, decks: {}, sparks: 999999 };
+    const inv = db.players[uid].inventory;
+    inv[String(cardId)] = Math.max(0, (inv[String(cardId)] || 0) + Number(amount));
+    saveDb(db);
+  }
+  res.json({ sparksGained: 0, sparksSpent: 0 });
+});
+
+app.post("/api/persistence/decks", (req, res) => {
+  const uid = req.headers["x-uid"] || "default_player";
+  const deck = req.body || {};
+  const cards = Array.isArray(deck.cards) ? deck.cards : [];
+  if (cards.length > 60) return res.status(400).json({ error: "Deck exceeds 60 card limit" });
+  const db = loadDb();
+  db.players[uid] = db.players[uid] || { inventory: {}, decks: {}, sparks: 999999 };
+  db.players[uid].decks[String(deck.id || "default")] = deck;
+  saveDb(db);
+  res.json({ ok: true, maxDeckSize: 60 });
+});
+
+app.get("/api/persistence/decks", (req, res) => {
+  const uid = req.headers["x-uid"] || "default_player";
+  const db = loadDb();
+  const decks = Object.values((db.players[uid] && db.players[uid].decks) || {});
+  res.json({ decks });
+});
+
+app.all("/api/*", (req, res) => res.json({ ok: true, path: req.path }));
+
+app.listen(PORT, "0.0.0.0", () => console.log(`PvZ Heroes Mod local server listening on http://0.0.0.0:${PORT}`));
