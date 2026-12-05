@@ -124,12 +124,15 @@ app.get("/api/persistence/decks", (req, res) => {
   res.json({ decks });
 });
 
+const DEFAULT_CARDS = { "10": 4, "19": 4, "20": 4, "23": 4, "28": 4, "30": 4, "40": 4, "41": 4, "45": 4, "51": 4, "52": 4, "113": 4, "114": 4, "131": 4, "133": 4, "137": 4, "168": 4, "177": 4, "239": 4, "250": 4, "321": 4, "326": 4, "350": 4 };
+
 app.post("/apiv1/inventory/sync", (req, res) => {
   const uid = req.headers["x-uid"] || "default_player";
   const db = loadDb();
-  const p = (db.players[uid] = db.players[uid] || { inventory: {}, heroes: { Penelopea: 1, CptBrainz: 1 }, sparks: 999999 });
+  const p = (db.players[uid] = db.players[uid] || { inventory: { ...DEFAULT_CARDS }, heroes: { Penelopea: 1, CptBrainz: 1 }, sparks: 999999 });
   const body = req.body || {};
-  if (body.Cards) p.inventory = { ...p.inventory, ...body.Cards };
+  if (body.Cards && Object.keys(body.Cards).length > 0) p.inventory = { ...p.inventory, ...body.Cards };
+  else if (!p.inventory || Object.keys(p.inventory).length === 0) p.inventory = { ...DEFAULT_CARDS };
   if (body.Heroes) p.heroes = { Penelopea: 1, CptBrainz: 1, ...p.heroes, ...body.Heroes };
   saveDb(db);
   res.json({
