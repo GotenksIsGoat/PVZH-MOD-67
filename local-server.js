@@ -29,26 +29,30 @@ app.get("/_logs", (_req, res) => res.json(recentLogs));
 
 app.all("/gats*", (req, res) => {
   const proto = req.headers["x-forwarded-proto"] || req.protocol || "http";
-  const base = `${proto}://${req.get("host")}/api`;
-  res.json({
-    Throttles: {},
-    Properties: {
-      IdentityBaseUrl: `${base}/identity`,
-      PersistenceBaseUrl: `${base}/persistence`,
-      QuestsBaseUrl: `${base}/quests`,
-      CraftingBaseUrl: `${base}/crafting`,
-      MultiplayerBaseUrl: `${base}/multiplayer`,
-      RewardBaseUrl: `${base}/reward`,
-      Ea2RewardRelativeUrl: "/ea2",
-      SeasonUrl: `${base}/season`,
-      AccountBaseUrl: `${base}/account`,
-      AssetBundlesEndpoint: `${proto}://${req.get("host")}/bundles`,
-      AssetBundlesEndpointProd: `${proto}://${req.get("host")}/bundles`,
-      AssetBundlesEndpoint_Prod: `${proto}://${req.get("host")}/bundles`,
-      AssetBundlesEndpointLive: `${proto}://${req.get("host")}/bundles`,
-      AssetBundlesEndpoint_Live: `${proto}://${req.get("host")}/bundles`,
-    },
-  });
+  const host = `${proto}://${req.get("host")}`;
+  const base = `${host}/api`;
+  const props = {};
+  const urls = {
+    IdentityBaseUrl: `${base}/identity`,
+    PersistenceBaseUrl: `${base}/persistence`,
+    QuestsBaseUrl: `${base}/quests`,
+    CraftingBaseUrl: `${base}/crafting`,
+    MultiplayerBaseUrl: `${base}/multiplayer`,
+    RewardBaseUrl: `${base}/reward`,
+    Ea2RewardRelativeUrl: "/ea2",
+    SeasonUrl: `${base}/season`,
+    AccountBaseUrl: `${base}/account`,
+    CopernicusUrl: `${base}/copernicus`,
+    LogglyBaseUrl: `${base}/loggly`,
+    TeslaBaseUrl: `${base}/tesla`,
+    AssetBundlesEndpoint: `${host}/bundles`,
+  };
+  for (const [k, v] of Object.entries(urls)) {
+    props[k] = v;
+    props[`${k}Prod`] = v;
+    props[`${k}_Prod`] = v;
+  }
+  res.json({ Throttles: {}, Properties: props });
 });
 
 app.get("/bundles/ClientServerContentAssociations.txt", (_req, res) => {
