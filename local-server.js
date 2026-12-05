@@ -52,7 +52,7 @@ app.all("/gats*", (req, res) => {
     props[`${k}Prod`] = v;
     props[`${k}_Prod`] = v;
   }
-  res.json({ Throttles: {}, Properties: props });
+  res.json({ Throttles: { SkipDeckEditorFtue: 100 }, Properties: props });
 });
 
 app.get("/bundles/ClientServerContentAssociations.txt", (_req, res) => {
@@ -187,6 +187,10 @@ app.get("/apiv2/playerInfo", (_req, res) => {
 
 app.get("/api/multiplayer/pvp/v1/playerPvpData", (_req, res) => {
   res.json({ stars: 0, rank: 1, streakBonus: 0, gamesPlayed: 0, wins: 0, losses: 0, season: "1", mmr: 0, trophies: 0, leaderboardRank: 0, playerName: "PvZHMod" });
+});
+
+app.get("/api/multiplayer/pvp/v1/leagueLeaderboard", (_req, res) => {
+  res.json([]);
 });
 
 app.get("/api/multiplayer/seasons/v1/history", (_req, res) => {
