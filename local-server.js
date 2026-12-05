@@ -43,6 +43,10 @@ app.all("/gats*", (req, res) => {
       SeasonUrl: `${base}/season`,
       AccountBaseUrl: `${base}/account`,
       AssetBundlesEndpoint: `${proto}://${req.get("host")}/bundles`,
+      AssetBundlesEndpointProd: `${proto}://${req.get("host")}/bundles`,
+      AssetBundlesEndpoint_Prod: `${proto}://${req.get("host")}/bundles`,
+      AssetBundlesEndpointLive: `${proto}://${req.get("host")}/bundles`,
+      AssetBundlesEndpoint_Live: `${proto}://${req.get("host")}/bundles`,
     },
   });
 });
