@@ -68,6 +68,18 @@ app.get("/bundles/android/:ver/*AssetPathsManifest", (_req, res) => {
   res.sendFile(path.join(__dirname, "public", "manifest", "AssetPathsManifest"));
 });
 
+const versionMap = new Map();
+try {
+  const vData = JSON.parse(fs.readFileSync(path.join(__dirname, "public", "versions.json"), "utf8"));
+  for (const e of vData.Entries || []) versionMap.set(e.Name, String(e.Version));
+} catch {}
+
+app.get("/bundles/android/:ver/*.version", (req, res) => {
+  let name = req.params[0].replace(/^files\//, "");
+  const v = versionMap.get(name) || versionMap.get(`AssetBundleGroupVersion.${name}`) || (name.endsWith(".abg") ? "11057" : "1");
+  res.type("text/plain").send(v);
+});
+
 app.get("/bundles/android/:ver/*.abg", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "abg", path.basename(req.path)));
 });
