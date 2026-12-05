@@ -156,7 +156,7 @@ app.post("/apiv1/user/sync", (req, res) => {
   const uid = req.headers["x-uid"] || "default_player";
   const db = loadDb();
   const p = (db.players[uid] = db.players[uid] || { inventory: {}, heroes: { Penelopea: 1, CptBrainz: 1 }, sparks: 999999 });
-  p.tagCounters = { ...(p.tagCounters || {}), ...((req.body && req.body.TagCounters) || {}) };
+  p.tagCounters = { "TC-63": 1, "TC-64": 1, "TC-65": 1, ...(p.tagCounters || {}), ...((req.body && req.body.TagCounters) || {}) };
   p.namedDates = { ...(p.namedDates || {}), ...((req.body && req.body.NamedDates) || {}) };
   saveDb(db);
   res.json({
