@@ -57,7 +57,7 @@ app.all("/gats*", (req, res) => {
 
 app.get("/bundles/ClientServerContentAssociations.txt", (_req, res) => {
   res.json({
-    "11067": {
+    "11067.0": {
       serverVersion: "1.67.8",
       appVersions: ["1.67.8"],
     },
