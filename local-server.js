@@ -60,6 +60,22 @@ app.get("/bundles/ClientServerContentAssociations.txt", (_req, res) => {
   });
 });
 
+app.get("/bundles/android/:ver/manifest_version", (_req, res) => {
+  res.type("text/plain").send("11067");
+});
+
+app.get("/bundles/android/:ver/*AssetPathsManifest", (_req, res) => {
+  res.sendFile(path.join(__dirname, "public", "manifest", "AssetPathsManifest"));
+});
+
+app.get("/bundles/android/:ver/*.abg", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "abg", path.basename(req.path)));
+});
+
+app.get("/bundles/android/:ver/files/*", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "bundles", req.params[0]));
+});
+
 app.post("/api/crafting/*", (req, res) => {
   const { cardId, amount = 1 } = req.body || {};
   const uid = req.headers["x-uid"] || "default_player";
