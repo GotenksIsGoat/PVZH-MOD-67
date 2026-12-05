@@ -78,11 +78,15 @@ app.get("/api/persistence/decks", (req, res) => {
 app.post("/apiv1/inventory/sync", (req, res) => {
   const uid = req.headers["x-uid"] || "default_player";
   const db = loadDb();
-  const p = db.players[uid] || { inventory: {}, sparks: 999999 };
+  const p = (db.players[uid] = db.players[uid] || { inventory: {}, heroes: { Penelopea: 1, CptBrainz: 1 }, sparks: 999999 });
+  const body = req.body || {};
+  if (body.Cards) p.inventory = { ...p.inventory, ...body.Cards };
+  if (body.Heroes) p.heroes = { Penelopea: 1, CptBrainz: 1, ...p.heroes, ...body.Heroes };
+  saveDb(db);
   res.json({
     Cards: p.inventory || {},
-    Heroes: {},
-    Currencies: {},
+    Heroes: p.heroes || { Penelopea: 1, CptBrainz: 1 },
+    Currencies: body.Currencies || {},
     UnopenedBoosterPacks: [],
     GemsEarned: 999999,
     GemsPurchased: 0,
@@ -97,9 +101,15 @@ app.post("/apiv1/inventory/sync", (req, res) => {
 });
 
 app.post("/apiv1/user/sync", (req, res) => {
+  const uid = req.headers["x-uid"] || "default_player";
+  const db = loadDb();
+  const p = (db.players[uid] = db.players[uid] || { inventory: {}, heroes: { Penelopea: 1, CptBrainz: 1 }, sparks: 999999 });
+  p.tagCounters = { ...(p.tagCounters || {}), ...((req.body && req.body.TagCounters) || {}) };
+  p.namedDates = { ...(p.namedDates || {}), ...((req.body && req.body.NamedDates) || {}) };
+  saveDb(db);
   res.json({
-    TagCounters: (req.body && req.body.TagCounters) || {},
-    NamedDates: (req.body && req.body.NamedDates) || { HighestValueInUtcTimestampFormat: {} },
+    TagCounters: p.tagCounters,
+    NamedDates: p.namedDates,
   });
 });
 
