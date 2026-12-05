@@ -1,0 +1,15 @@
+{
+  "name": "pvzh-mod-server",
+  "version": "1.0.0",
+  "private": true,
+  "main": "local-server.js",
+  "scripts": {
+    "start": "node local-server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
