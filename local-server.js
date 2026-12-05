@@ -52,7 +52,7 @@ app.all("/gats*", (req, res) => {
     props[`${k}Prod`] = v;
     props[`${k}_Prod`] = v;
   }
-  res.json({ Throttles: { SkipDeckEditorFtue: { SamplingProb: 1.0 } }, Properties: props });
+  res.json({ Throttles: { SkipDeckEditorFtue: { SamplingProb: 100 } }, Properties: props });
 });
 
 app.get("/bundles/ClientServerContentAssociations.txt", (_req, res) => {
