@@ -185,6 +185,14 @@ app.get("/apiv2/playerInfo", (_req, res) => {
   });
 });
 
+app.get("/api/multiplayer/pvp/v1/playerPvpData", (_req, res) => {
+  res.json({ stars: 0, rank: 1, streakBonus: 0, gamesPlayed: 0, wins: 0, losses: 0, season: "1", mmr: 0, trophies: 0, leaderboardRank: 0, playerName: "PvZHMod" });
+});
+
+app.get("/api/multiplayer/seasons/v1/history", (_req, res) => {
+  res.json({ seasons: {} });
+});
+
 app.all("/api*", (req, res) => res.json({ ok: true, path: req.path }));
 
 app.listen(PORT, "0.0.0.0", () => console.log(`PvZ Heroes Mod local server listening on http://0.0.0.0:${PORT}`));
