@@ -31,15 +31,18 @@ app.all("/gats*", (req, res) => {
   const proto = req.headers["x-forwarded-proto"] || req.protocol || "http";
   const base = `${proto}://${req.get("host")}/api`;
   res.json({
-    IdentityBaseUrl: `${base}/identity`,
-    PersistenceBaseUrl: `${base}/persistence`,
-    QuestsBaseUrl: `${base}/quests`,
-    CraftingBaseUrl: `${base}/crafting`,
-    MultiplayerBaseUrl: `${base}/multiplayer`,
-    RewardBaseUrl: `${base}/reward`,
-    Ea2RewardRelativeUrl: "/ea2",
-    SeasonUrl: `${base}/season`,
-    AccountBaseUrl: `${base}/account`,
+    Throttles: {},
+    Properties: {
+      IdentityBaseUrl: `${base}/identity`,
+      PersistenceBaseUrl: `${base}/persistence`,
+      QuestsBaseUrl: `${base}/quests`,
+      CraftingBaseUrl: `${base}/crafting`,
+      MultiplayerBaseUrl: `${base}/multiplayer`,
+      RewardBaseUrl: `${base}/reward`,
+      Ea2RewardRelativeUrl: "/ea2",
+      SeasonUrl: `${base}/season`,
+      AccountBaseUrl: `${base}/account`,
+    },
   });
 });
 
