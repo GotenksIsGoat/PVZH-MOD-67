@@ -16,7 +16,16 @@ const app = express();
 app.set("trust proxy", true);
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
-app.use((req, _res, next) => { console.log(`[${req.method}] ${req.originalUrl}`); next(); });
+const recentLogs = [];
+app.use((req, _res, next) => {
+  if (req.path !== "/_logs") {
+    recentLogs.push({ t: new Date().toISOString(), m: req.method, u: req.originalUrl, b: req.body });
+    if (recentLogs.length > 50) recentLogs.shift();
+  }
+  console.log(`[${req.method}] ${req.originalUrl}`);
+  next();
+});
+app.get("/_logs", (_req, res) => res.json(recentLogs));
 
 app.all("/gats*", (req, res) => {
   const proto = req.headers["x-forwarded-proto"] || req.protocol || "http";
