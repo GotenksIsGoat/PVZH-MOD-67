@@ -52,7 +52,12 @@ app.all("/gats*", (req, res) => {
 });
 
 app.get("/bundles/ClientServerContentAssociations.txt", (_req, res) => {
-  res.json([{ AssetVersion: "11067", serverVersion: "1.67.8", appVersions: ["1.67.8"] }]);
+  res.json({
+    "11067": {
+      serverVersion: "1.67.8",
+      appVersions: ["1.67.8"],
+    },
+  });
 });
 
 app.post("/api/crafting/*", (req, res) => {
