@@ -42,8 +42,13 @@ app.all("/gats*", (req, res) => {
       Ea2RewardRelativeUrl: "/ea2",
       SeasonUrl: `${base}/season`,
       AccountBaseUrl: `${base}/account`,
+      AssetBundlesEndpoint: `${proto}://${req.get("host")}/bundles`,
     },
   });
+});
+
+app.get("/bundles/ClientServerContentAssociations.txt", (_req, res) => {
+  res.json([{ AssetVersion: "11067", serverVersion: "1.67.8", appVersions: ["1.67.8"] }]);
 });
 
 app.post("/api/crafting/*", (req, res) => {
