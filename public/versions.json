@@ -114,7 +114,7 @@
                     },
                     {
                         "Name":  "loc/en",
-                        "Version":  15
+                        "Version":  16
                     },
                     {
                         "Name":  "loc/es",
@@ -2394,7 +2394,7 @@
                     },
                     {
                         "Name":  "cards/card_data",
-                        "Version":  2
+                        "Version":  3
                     },
                     {
                         "Name":  "pvpdata",
