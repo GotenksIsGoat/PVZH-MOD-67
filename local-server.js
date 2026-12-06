@@ -152,11 +152,27 @@ app.post("/apiv1/inventory/sync", (req, res) => {
   });
 });
 
+const DEFAULT_TAG_COUNTERS = {
+  "TC-0": 200, "TC-1": 200, "TC-2": 1, "TC-4": 1, "TC-5": 1,
+  "TC-45": 200, "TC-46": 200, "TC-49": 1, "TC-51": 1, "TC-52": 1,
+  "TC-63": 1, "TC-64": 1, "TC-65": 1, "TC-66": 1, "TC-69": 1,
+  "TC-71": 1, "TC-72": 1, "TC-73": 1, "TC-74": 1, "TC-76": 1, "TC-77": 1,
+  "TC-79": 1, "TC-80": 1, "TC-81": 1,
+  "PW-FTUE_Node_1_Slim": 1, "PW-FTUE_Node_2_Soft2_Superblock": 1,
+  "PW-FTUE_Node_3_Soft2_Lanes": 1, "PW-FTUE_Zombie_1": 1,
+};
+for (let i = 7; i <= 44; i++) DEFAULT_TAG_COUNTERS[`TC-${i}`] = 1;
+for (let i = 1; i <= 200; i++) {
+  const n = String(i).padStart(3, "0");
+  DEFAULT_TAG_COUNTERS[`PW-PVE_Soft_Node_Plant_${n}`] = 1;
+  if (i >= 2) DEFAULT_TAG_COUNTERS[`PW-PVE_Soft_Node_Zombie_${n}`] = 1;
+}
+
 app.post("/apiv1/user/sync", (req, res) => {
   const uid = req.headers["x-uid"] || "default_player";
   const db = loadDb();
   const p = (db.players[uid] = db.players[uid] || { inventory: {}, heroes: { ...DEFAULT_HEROES }, sparks: 999999 });
-  p.tagCounters = { "TC-63": 1, "TC-64": 1, "TC-65": 1, ...(p.tagCounters || {}), ...((req.body && req.body.TagCounters) || {}) };
+  p.tagCounters = { ...DEFAULT_TAG_COUNTERS, ...(p.tagCounters || {}), ...((req.body && req.body.TagCounters) || {}) };
   p.namedDates = { ...(p.namedDates || {}), ...((req.body && req.body.NamedDates) || {}) };
   saveDb(db);
   res.json({
