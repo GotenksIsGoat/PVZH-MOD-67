@@ -129,6 +129,25 @@ app.get("/bundles/android/:ver/files/*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "bundles", req.params[0]));
 });
 
+app.get("/bundles/android/:ver/*", (req, res) => {
+  const name = req.params[0].replace(/^files\//, "");
+  const bundlesDir = path.join(__dirname, "public", "bundles");
+  const direct = path.join(bundlesDir, name);
+  if (fs.existsSync(direct) && fs.statSync(direct).isFile()) return res.sendFile(direct);
+  const v = versionMap.get(name);
+  if (v) {
+    const verPath = path.join(bundlesDir, `${name}_${v}`);
+    if (fs.existsSync(verPath) && fs.statSync(verPath).isFile()) return res.sendFile(verPath);
+  }
+  const dir = path.dirname(direct);
+  const base = path.basename(name) + "_";
+  if (fs.existsSync(dir)) {
+    const match = fs.readdirSync(dir).find((f) => f.startsWith(base));
+    if (match) return res.sendFile(path.join(dir, match));
+  }
+  res.status(404).end();
+});
+
 app.post("/api/crafting/*", async (req, res) => {
   const { cardId, amount = 1 } = req.body || {};
   const uid = getUid(req);
