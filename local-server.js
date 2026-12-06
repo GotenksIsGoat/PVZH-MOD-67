@@ -1,3 +1,4 @@
+const { exec } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const express = fs.existsSync(path.join(__dirname, "node_modules/express"))
@@ -145,6 +146,16 @@ app.get("/bundles/android/:ver/*", (req, res) => {
     const match = fs.readdirSync(dir).find((f) => f.startsWith(base));
     if (match) return res.sendFile(path.join(dir, match));
   }
+  if (name.startsWith("autotagged/")) {
+    const tmpDir = "/tmp/autotagged";
+    const sub = name.slice("autotagged/".length);
+    const tmpDirect = path.join(tmpDir, sub);
+    if (fs.existsSync(tmpDirect) && fs.statSync(tmpDirect).isFile()) return res.sendFile(tmpDirect);
+    if (fs.existsSync(tmpDir)) {
+      const m2 = fs.readdirSync(tmpDir).find((f) => f.startsWith(sub + "_"));
+      if (m2) return res.sendFile(path.join(tmpDir, m2));
+    }
+  }
   res.status(404).end();
 });
 
@@ -268,4 +279,11 @@ app.get("/api/multiplayer/seasons/v1/history", (_req, res) => {
 
 app.all("/api*", (req, res) => res.json({ ok: true, path: req.path }));
 
-app.listen(PORT, "0.0.0.0", () => console.log(`PvZ Heroes Mod local server listening on http://0.0.0.0:${PORT}`));
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`PvZ Heroes Mod local server listening on http://0.0.0.0:${PORT}`);
+  if (process.platform !== "win32" && !fs.existsSync("/tmp/autotagged")) {
+    exec("curl -sSL -o /tmp/autotagged.zip https://github.com/GotenksIsGoat/PVZH-MOD-67/releases/download/v1.1/autotagged_bundles.zip && mkdir -p /tmp/autotagged && unzip -q -o /tmp/autotagged.zip -d /tmp/autotagged && rm -f /tmp/autotagged.zip", (err) => {
+      console.log(err ? `autotagged sync error: ${err.message}` : "autotagged bundles ready in /tmp/autotagged");
+    });
+  }
+});
