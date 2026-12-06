@@ -162,14 +162,17 @@ const DEFAULT_TAG_COUNTERS = {
   "TC-63": 1, "TC-64": 1, "TC-65": 1, "TC-66": 1, "TC-69": 1,
   "TC-71": 1, "TC-72": 1, "TC-73": 1, "TC-74": 1, "TC-76": 1, "TC-77": 1,
   "TC-79": 1, "TC-80": 1, "TC-81": 1,
-  "PW-FTUE_Node_1_Slim": 1, "PW-FTUE_Node_2_Soft2_Superblock": 1,
+  "PW-FTUE_Node_1": 1, "PW-FTUE_Node_1_Slim": 1, "PW-FTUE_Node_2_Soft2_Superblock": 1,
   "PW-FTUE_Node_3_Soft2_Lanes": 1, "PW-FTUE_Zombie_1": 1,
 };
-for (let i = 7; i <= 44; i++) DEFAULT_TAG_COUNTERS[`TC-${i}`] = 1;
+for (let i = 1; i <= 44; i++) {
+  if (i >= 7) DEFAULT_TAG_COUNTERS[`TC-${i}`] = 1;
+  if (i <= 30) DEFAULT_TAG_COUNTERS[`LQ-${i}`] = 1;
+}
 for (let i = 1; i <= 200; i++) {
   const n = String(i).padStart(3, "0");
   DEFAULT_TAG_COUNTERS[`PW-PVE_Soft_Node_Plant_${n}`] = 1;
-  if (i >= 2) DEFAULT_TAG_COUNTERS[`PW-PVE_Soft_Node_Zombie_${n}`] = 1;
+  DEFAULT_TAG_COUNTERS[`PW-PVE_Soft_Node_Zombie_${n}`] = 1;
 }
 
 app.post("/apiv1/user/sync", (req, res) => {
