@@ -88,6 +88,10 @@ app.get("/bundles/android/:ver/*.abg", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "abg", path.basename(req.path)));
 });
 
+app.get(["/bundles/android/:ver/autotagged/zombot999", "/bundles/android/:ver/autotagged/zombot999_1", "/bundles/android/:ver/files/autotagged/zombot999"], (_req, res) => {
+  res.sendFile(path.join(__dirname, "public", "bundles", "autotagged", "zombot999_1"));
+});
+
 app.get("/bundles/android/:ver/files/*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "bundles", req.params[0]));
 });
