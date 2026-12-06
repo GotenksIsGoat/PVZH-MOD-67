@@ -4,12 +4,45 @@ const express = fs.existsSync(path.join(__dirname, "node_modules/express"))
   ? require("express")
   : require("./functions/node_modules/express");
 
+let firestore = null;
+try {
+  const admin = require("firebase-admin");
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    const cred = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    admin.initializeApp({ credential: admin.credential.cert(cred) });
+    firestore = admin.firestore();
+  } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+    admin.initializeApp();
+    firestore = admin.firestore();
+  }
+} catch (e) {
+  console.warn("Firestore init skipped:", e.message);
+}
+
 const PORT = process.env.PORT || 8080;
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, "local_db.json");
 const loadDb = () => (fs.existsSync(DB_PATH) ? JSON.parse(fs.readFileSync(DB_PATH, "utf8")) : { players: {} });
 const saveDb = (db) => {
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+};
+const getUid = (req) => String(req.headers["x-uid"] || req.headers["x-ea-persona-id"] || req.headers["x-nucleus-id"] || req.query.playerId || "default_player");
+const getPlayer = async (uid, defaults = {}) => {
+  if (firestore) {
+    const snap = await firestore.collection("players").doc(uid).get();
+    return snap.exists ? { ...defaults, ...snap.data() } : { ...defaults };
+  }
+  const db = loadDb();
+  return db.players[uid] ? { ...defaults, ...db.players[uid] } : { ...defaults };
+};
+const savePlayer = async (uid, data) => {
+  if (firestore) {
+    await firestore.collection("players").doc(uid).set(data, { merge: true });
+    return;
+  }
+  const db = loadDb();
+  db.players[uid] = { ...(db.players[uid] || {}), ...data };
+  saveDb(db);
 };
 
 const app = express();
@@ -96,49 +129,45 @@ app.get("/bundles/android/:ver/files/*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "bundles", req.params[0]));
 });
 
-app.post("/api/crafting/*", (req, res) => {
+app.post("/api/crafting/*", async (req, res) => {
   const { cardId, amount = 1 } = req.body || {};
-  const uid = req.headers["x-uid"] || "default_player";
+  const uid = getUid(req);
   if (cardId != null) {
-    const db = loadDb();
-    db.players[uid] = db.players[uid] || { inventory: {}, decks: {}, sparks: 999999 };
-    const inv = db.players[uid].inventory;
+    const p = await getPlayer(uid, { inventory: {}, decks: {}, sparks: 999999 });
+    const inv = p.inventory || {};
     inv[String(cardId)] = Math.max(0, (inv[String(cardId)] || 0) + Number(amount));
-    saveDb(db);
+    await savePlayer(uid, { inventory: inv });
   }
   res.json({ sparksGained: 0, sparksSpent: 0 });
 });
 
-app.post("/api/persistence/decks", (req, res) => {
-  const uid = req.headers["x-uid"] || "default_player";
+app.post("/api/persistence/decks", async (req, res) => {
+  const uid = getUid(req);
   const deck = req.body || {};
   const cards = Array.isArray(deck.cards) ? deck.cards : [];
   if (cards.length > 60) return res.status(400).json({ error: "Deck exceeds 60 card limit" });
-  const db = loadDb();
-  db.players[uid] = db.players[uid] || { inventory: {}, decks: {}, sparks: 999999 };
-  db.players[uid].decks[String(deck.id || "default")] = deck;
-  saveDb(db);
+  const p = await getPlayer(uid, { decks: {} });
+  const decks = p.decks || {};
+  decks[String(deck.id || "default")] = deck;
+  await savePlayer(uid, { decks });
   res.json({ ok: true, maxDeckSize: 60 });
 });
 
-app.get("/api/persistence/decks", (req, res) => {
-  const uid = req.headers["x-uid"] || "default_player";
-  const db = loadDb();
-  const decks = Object.values((db.players[uid] && db.players[uid].decks) || {});
-  res.json({ decks });
+app.get("/api/persistence/decks", async (req, res) => {
+  const p = await getPlayer(getUid(req), { decks: {} });
+  res.json({ decks: Object.values(p.decks || {}) });
 });
 
 const DEFAULT_CARDS = {"1":4,"2":4,"3":4,"4":4,"5":4,"6":4,"7":4,"8":4,"9":4,"10":4,"11":4,"12":4,"15":4,"18":4,"19":4,"20":4,"21":4,"22":4,"23":4,"24":4,"25":4,"26":4,"27":4,"28":4,"29":4,"30":4,"31":4,"32":4,"33":4,"35":4,"36":4,"37":4,"38":4,"39":4,"40":4,"41":4,"42":4,"43":4,"44":4,"45":4,"46":4,"47":4,"48":4,"49":4,"51":4,"52":4,"53":4,"54":4,"55":4,"56":4,"57":4,"58":4,"59":4,"60":4,"61":4,"62":4,"63":4,"64":4,"65":4,"66":4,"67":4,"68":4,"69":4,"70":4,"71":4,"72":4,"73":4,"74":4,"75":4,"76":4,"77":4,"78":4,"79":4,"80":4,"81":4,"82":4,"83":4,"84":4,"86":4,"87":4,"88":4,"89":4,"90":4,"91":4,"92":4,"94":4,"95":4,"96":4,"97":4,"98":4,"99":4,"100":4,"101":4,"102":4,"103":4,"104":4,"105":4,"106":4,"107":4,"108":4,"109":4,"110":4,"111":4,"113":4,"114":4,"115":4,"116":4,"117":4,"118":4,"119":4,"120":4,"122":4,"123":4,"124":4,"125":4,"126":4,"127":4,"128":4,"129":4,"130":4,"131":4,"132":4,"133":4,"134":4,"135":4,"136":4,"137":4,"138":4,"139":4,"140":4,"141":4,"142":4,"143":4,"145":4,"146":4,"147":4,"148":4,"149":4,"150":4,"151":4,"152":4,"153":4,"154":4,"155":4,"156":4,"157":4,"158":4,"159":4,"160":4,"161":4,"163":4,"164":4,"165":4,"167":4,"168":4,"169":4,"170":4,"171":4,"172":4,"174":4,"175":4,"176":4,"177":4,"178":4,"180":4,"181":4,"182":4,"185":4,"186":4,"187":4,"188":4,"189":4,"190":4,"191":4,"193":4,"194":4,"195":4,"196":4,"197":4,"198":4,"199":4,"200":4,"201":4,"202":4,"203":4,"204":4,"205":4,"206":4,"207":4,"208":4,"209":4,"210":4,"213":4,"214":4,"215":4,"216":4,"217":4,"218":4,"219":4,"220":4,"221":4,"222":4,"223":4,"224":4,"225":4,"226":4,"227":4,"228":4,"230":4,"231":4,"234":4,"235":4,"236":4,"237":4,"238":4,"239":4,"240":4,"241":4,"242":4,"243":4,"245":4,"246":4,"247":4,"248":4,"249":4,"250":4,"251":4,"252":4,"253":4,"255":4,"256":4,"257":4,"258":4,"261":4,"262":4,"263":4,"264":4,"265":4,"267":4,"268":4,"269":4,"271":4,"272":4,"273":4,"274":4,"275":4,"276":4,"278":4,"279":4,"280":4,"281":4,"282":4,"283":4,"284":4,"285":4,"286":4,"287":4,"289":4,"291":4,"293":4,"294":4,"295":4,"296":4,"297":4,"298":4,"299":4,"300":4,"301":4,"304":4,"305":4,"306":4,"307":4,"308":4,"309":4,"310":4,"312":4,"313":4,"314":4,"315":4,"316":4,"317":4,"319":4,"321":4,"322":4,"323":4,"324":4,"326":4,"327":4,"328":4,"329":4,"330":4,"332":4,"333":4,"334":4,"335":4,"338":4,"339":4,"340":4,"341":4,"342":4,"344":4,"346":4,"347":4,"348":4,"349":4,"350":4,"351":4,"352":4,"353":4,"354":4,"355":4,"356":4,"357":4,"358":4,"359":4,"360":4,"361":4,"362":4,"363":4,"364":4,"365":4,"366":4,"367":4,"368":4,"369":4,"370":4,"371":4,"372":4,"373":4,"374":4,"375":4,"376":4,"377":4,"378":4,"379":4,"380":4,"381":4,"382":4,"383":4,"384":4,"385":4,"386":4,"387":4,"388":4,"389":4,"390":4,"391":4,"392":4,"393":4,"394":4,"395":4,"396":4,"397":4,"398":4,"399":4,"401":4,"402":4,"403":4,"404":4,"405":4,"406":4,"407":4,"408":4,"409":4,"410":4,"411":4,"413":4,"414":4,"415":4,"416":4,"417":4,"418":4,"419":4,"420":4,"421":4,"422":4,"423":4,"424":4,"425":4,"426":4,"427":4,"428":4,"429":4,"430":4,"431":4,"432":4,"433":4,"434":4,"435":4,"436":4,"437":4,"438":4,"439":4,"440":4,"441":4,"442":4,"443":4,"444":4,"445":4,"446":4,"447":4,"448":4,"449":4,"450":4,"451":4,"452":4,"453":4,"454":4,"455":4,"456":4,"457":4,"458":4,"459":4,"461":4,"462":4,"463":4,"464":4,"465":4,"466":4,"467":4,"468":4,"469":4,"470":4,"471":4,"472":4,"473":4,"474":4,"476":4,"477":4,"478":4,"479":4,"480":4,"481":4,"482":4,"483":4,"484":4,"485":4,"486":4,"487":4,"488":4,"489":4,"490":4,"491":4,"492":4,"493":4,"494":4,"495":4,"496":4,"497":4,"498":4,"499":4,"500":4,"501":4,"502":4,"503":4,"504":4,"505":4,"506":4,"507":4,"508":4,"510":4,"511":4,"512":4,"513":4,"514":4,"515":4,"516":4,"517":4,"518":4,"519":4,"520":4,"521":4,"524":4,"525":4,"526":4,"527":4,"528":4,"529":4,"530":4,"531":4,"532":4,"533":4,"534":4,"535":4,"536":4,"537":4,"538":4,"539":4,"540":4,"541":4,"542":4,"543":4,"544":4,"545":4,"546":4,"547":4,"548":4,"549":4,"550":4,"551":4,"552":4,"553":4,"554":4,"555":4,"556":4,"557":4,"558":4,"559":4,"560":4,"561":4,"562":4,"563":4,"564":4,"565":4,"566":4,"567":4,"568":4,"569":4,"570":4,"571":4,"572":4,"573":4,"574":4,"575":4,"576":4,"577":4,"578":4,"579":4,"580":4,"582":4,"583":4,"584":4,"585":4,"586":4,"587":4,"588":4,"589":4,"590":4,"591":4,"592":4,"593":4,"594":4,"595":4,"596":4,"597":4,"598":4,"599":4,"600":4,"601":4,"602":4,"603":4,"604":4,"605":4,"606":4,"607":4,"608":4,"609":4,"610":4,"611":4,"612":4,"613":4,"614":4,"615":4,"616":4,"617":4,"618":4,"619":4,"620":4,"621":4,"622":4,"623":4,"624":4,"625":4,"626":4,"627":4,"628":4,"629":4,"630":4,"631":4,"632":4,"633":4,"634":4,"635":4,"636":4,"637":4,"638":4,"639":4,"640":4,"641":4,"642":4,"643":4,"644":4,"645":4,"646":4,"647":4,"648":4,"649":4,"650":4,"651":4,"653":4,"655":4,"656":4,"657":4,"658":4,"659":4,"660":4,"661":4,"662":4,"663":4,"664":4,"665":4,"666":4,"667":4,"668":4,"669":4,"670":4,"671":4,"672":4,"673":4,"674":4,"675":4,"676":4,"677":4,"678":4,"679":4,"680":4,"681":4,"682":4,"683":4,"684":4,"685":4,"686":4,"687":4,"688":4,"689":4,"691":4,"692":4,"693":4};
 const DEFAULT_HEROES = {"BrainFreeze":1,"Chomper":1,"Citron":1,"CptBrainz":1,"Cyborg":1,"Disco":1,"Gargantuar":1,"Grass_Knuckles":1,"Impfinity":1,"Neptuna":1,"NightCap":1,"Penelopea":1,"Professor":1,"Rose":1,"Scortchwood":1,"Spudow":1,"Sunflower":1,"WallKnight":1,"Witch":1,"ZMech":1,"BetaCarrotina":1,"HugeGigantacus":1};
 
-app.post("/apiv1/inventory/sync", (req, res) => {
-  const uid = req.headers["x-uid"] || "default_player";
-  const db = loadDb();
-  const p = (db.players[uid] = db.players[uid] || { inventory: { ...DEFAULT_CARDS }, heroes: { ...DEFAULT_HEROES }, sparks: 999999 });
+app.post("/apiv1/inventory/sync", async (req, res) => {
+  const uid = getUid(req);
+  const p = await getPlayer(uid, { inventory: { ...DEFAULT_CARDS }, heroes: { ...DEFAULT_HEROES }, sparks: 999999 });
   const body = req.body || {};
   p.inventory = { ...DEFAULT_CARDS, ...(p.inventory || {}), ...(body.Cards || {}) };
   if (body.Heroes) p.heroes = { ...DEFAULT_HEROES, ...p.heroes, ...body.Heroes };
-  saveDb(db);
+  await savePlayer(uid, { inventory: p.inventory, heroes: p.heroes, sparks: p.sparks ?? 999999 });
   res.json({
     Cards: p.inventory || {},
     Heroes: p.heroes || { ...DEFAULT_HEROES },
@@ -175,29 +204,27 @@ for (let i = 1; i <= 200; i++) {
   DEFAULT_TAG_COUNTERS[`PW-PVE_Soft_Node_Zombie_${n}`] = 1;
 }
 
-app.post("/apiv1/user/sync", (req, res) => {
-  const uid = req.headers["x-uid"] || "default_player";
-  const db = loadDb();
-  const p = (db.players[uid] = db.players[uid] || { inventory: {}, heroes: { ...DEFAULT_HEROES }, sparks: 999999 });
+app.post("/apiv1/user/sync", async (req, res) => {
+  const uid = getUid(req);
+  const p = await getPlayer(uid, { inventory: {}, heroes: { ...DEFAULT_HEROES }, sparks: 999999 });
   p.tagCounters = { ...DEFAULT_TAG_COUNTERS, ...(p.tagCounters || {}), ...((req.body && req.body.TagCounters) || {}) };
   p.namedDates = { ...(p.namedDates || {}), ...((req.body && req.body.NamedDates) || {}) };
-  saveDb(db);
+  await savePlayer(uid, { tagCounters: p.tagCounters, namedDates: p.namedDates });
   res.json({
     TagCounters: p.tagCounters,
     NamedDates: p.namedDates,
   });
 });
 
-app.post("/apiv1/decks/sync", (req, res) => {
-  const uid = req.headers["x-uid"] || "default_player";
-  const db = loadDb();
-  db.players[uid] = db.players[uid] || { inventory: {}, decks: {}, sparks: 999999 };
+app.post("/apiv1/decks/sync", async (req, res) => {
+  const uid = getUid(req);
+  const p = await getPlayer(uid, { decksList: [] });
   const incoming = (req.body && Array.isArray(req.body.Decks)) ? req.body.Decks : [];
   if (incoming.length > 0) {
-    db.players[uid].decksList = incoming;
-    saveDb(db);
+    p.decksList = incoming;
+    await savePlayer(uid, { decksList: incoming });
   }
-  res.json({ Decks: db.players[uid].decksList || incoming });
+  res.json({ Decks: (p.decksList && p.decksList.length > 0) ? p.decksList : incoming });
 });
 
 app.get("/apiv1/:uid/display-id", (_req, res) => res.json({ displayId: "PvZHMod" }));
